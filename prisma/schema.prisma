@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum QuoteStatus {
+  pending
+  completed
+  failed
+}
+
+enum LeadStatus {
+  pending
+  delivered
+  failed
+}
+
+model QuoteRequest {
+  id             String        @id @default(cuid())
+  createdAt      DateTime      @default(now())
+  insuranceType  String
+  inputJson      Json
+  consentVersion String
+  consentGivenAt DateTime
+  status         QuoteStatus   @default(pending)
+  results        QuoteResult[]
+  leads          Lead[]
+}
+
+model QuoteResult {
+  id              String       @id @default(cuid())
+  createdAt       DateTime     @default(now())
+  quoteRequestId  String
+  insurerKey      String
+  insurerName     String
+  productName     String
+  monthlyPrice    Int?
+  annualPrice     Int?
+  deductible      Int?
+  coverageJson    Json?
+  disclaimersJson Json?
+  sourceType      String
+  sourceReference String?
+  status          String
+  score           Int          @default(999999)
+  rawResponseJson Json?
+  quoteRequest    QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+}
+
+model Lead {
+  id                 String       @id @default(cuid())
+  createdAt          DateTime     @default(now())
+  quoteRequestId     String
+  selectedInsurerKey String
+  contactName        String
+  contactEmail       String
+  contactPhone       String
+  leadStatus         LeadStatus   @default(pending)
+  sentAt             DateTime?
+  deliveryMethod     String
+  partnerResponse    Json?
+  quoteRequest       QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+}
+
+model Insurer {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  displayName       String
+  active            Boolean  @default(true)
+  integrationType   String
+  supportsLiveQuote Boolean  @default(false)
+  supportsLeadPost  Boolean  @default(true)
+  rankingWeight     Float    @default(1)
+}
